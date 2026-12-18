@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luyện Thi Toán Tư Duy - TIMO / IKMC</title>
+    <script src="https://tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f9ff; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-3xl mx-auto bg-white rounded-3xl shadow-xl p-6 md:p-10 border-4 border-sky-200">
+        <!-- Header -->
+        <div class="flex flex-wrap justify-between items-center border-b-2 border-sky-100 pb-4 mb-6 gap-4">
+            <div>
+                <span class="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full text-sm">LỚP 1 - TIMO</span>
+                <h1 class="text-2xl md:text-3xl font-extrabold text-sky-800 mt-2">Đề Luyện Tập Số 01</h1>
+            </div>
+            <div class="text-right">
+                <div class="text-sm text-gray-500 font-semibold">Thời gian làm bài</div>
+                <div id="timer" class="text-2xl font-black text-rose-500">30:00</div>
+            </div>
+        </div>
+
+        <!-- Khu vực làm bài -->
+        <div id="quiz-container">
+            <div class="flex justify-between items-center mb-4">
+                <span id="question-number" class="text-lg font-bold text-sky-600">Câu 1 / 5</span>
+                <button onclick="toggleTranslate()" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold px-4 py-2 rounded-xl text-sm transition">
+                    🇻🇳 Bật/Tắt Dịch Tiếng Việt
+                </button>
+            </div>
+
+            <!-- Nội dung câu hỏi -->
+            <div class="bg-sky-50 p-6 rounded-2xl mb-6 border border-sky-100">
+                <div class="flex items-start gap-3">
+                    <button onclick="speakText('en')" title="Nghe tiếng Anh" class="bg-sky-500 hover:bg-sky-600 text-white p-3 rounded-full shrink-0 shadow">
+                        🔊
+                    </button>
+                    <p id="question-en" class="text-xl md:text-2xl font-bold text-gray-800 leading-relaxed"></p>
+                </div>
+                
+                <div id="vi-box" class="flex items-start gap-3 mt-4 pt-4 border-t border-sky-200">
+                    <button onclick="speakText('vi')" title="Nghe tiếng Việt" class="bg-emerald-500 hover:bg-emerald-600 text-white p-3 rounded-full shrink-0 shadow">
+                        🔊
+                    </button>
+                    <p id="question-vi" class="text-lg md:text-xl font-medium text-emerald-800 leading-relaxed"></p>
+                </div>
+
+                <!-- Khu vực hình vẽ minh họa (SVG) -->
+                <div id="question-image" class="mt-6 flex justify-center"></div>
+            </div>
+
+            <!-- Các đáp án -->
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8"></div>
+
+            <!-- Nút điều hướng -->
+            <div class="flex justify-between items-center">
+                <button id="prev-btn" onclick="prevQuestion()" class="px-6 py-3 rounded-2xl font-bold bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:opacity-40">
+                    ⬅️ Câu trước
+                </button>
+                <button id="next-btn" onclick="nextQuestion()" class="px-6 py-3 rounded-2xl font-bold bg-sky-500 text-white hover:bg-sky-600 shadow-lg">
+                    Câu tiếp theo ➡️
+                </button>
+                <button id="submit-btn" onclick="submitQuiz()" class="hidden px-8 py-3 rounded-2xl font-bold bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg">
+                    ✅ Nộp Bài
+                </button>
+            </div>
+        </div>
+
+        <!-- Khu vực kết quả -->
+        <div id="result-container" class="hidden text-center py-6">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-3xl font-extrabold text-sky-800 mb-2">Hoàn Thành Xuất Sắc!</h2>
+            <p id="score-text" class="text-2xl font-bold text-emerald-600 mb-6"></p>
+            <div id="review-list" class="text-left space-y-4 mb-8"></div>
+            <button onclick="location.reload()" class="px-8 py-4 rounded-2xl font-bold bg-sky-500 text-white hover:bg-sky-600 text-lg shadow-lg">
+                🔄 Làm Lại Đề Này
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // NGÂN HÀNG CÂU HỎI MẪU (Bạn có thể thêm hàng trăm câu vào đây)
+        const questions = [
+            {
+                en: "Find the next number in the sequence: 2, 4, 6, 8, ?",
+                vi: "Tìm số tiếp theo trong dãy số sau: 2, 4, 6, 8, ?",
+                svg: "",
+                options: ["9", "10", "11", "12"],
+                answer: 1, // Vị trí đáp án đúng (0 là A, 1 là B...)
+                explanation: "Quy luật: Mỗi số đứng sau lớn hơn số đứng trước 2 đơn vị (8 + 2 = 10)."
+            },
+            {
+                en: "How many triangles are there in the figure below?",
+                vi: "Có bao nhiêu hình tam giác trong hình dưới đây?",
+                svg: `<svg width="200" height="150" viewBox="0 0 200 150">
+                        <polygon points="100,10 20,140 180,140" fill="#bae6fd" stroke="#0284c7" stroke-width="4"/>
+                        <line x1="100" y1="10" x2="100" y2="140" stroke="#0284c7" stroke-width="4"/>
+                      </svg>`,
+                options: ["1", "2", "3", "4"],
+                answer: 2,
+                explanation: "Có 2 hình tam giác nhỏ bên trái và bên phải, ghép lại thêm 1 hình tam giác lớn bên ngoài. Tổng cộng là 3 hình."
+            },
+            {
+                en: "Alice has 5 apples. Bob gives her 4 more apples. How many apples does Alice have now?",
+                vi: "Alice có 5 quả táo. Bob cho thêm Alice 4 quả táo nữa. Hỏi bây giờ Alice có tất cả bao nhiêu quả táo?",
+                svg: "",
+                options: ["7", "8", "9", "10"],
+                answer: 2,
+                explanation: "Số táo Alice có là: 5 + 4 = 9 (quả táo)."
+            },
+            {
+                en: "Which shape comes next? Circle, Square, Circle, Square, Circle, ?",
+                vi: "Hình nào tiếp theo quy luật: Hình tròn, Hình vuông, Hình tròn, Hình vuông, Hình tròn, ?",
+                svg: `<svg width="260" height="60" viewBox="0 0 260 60">
+                        <circle cx="30" cy="30" r="20" fill="#f43f5e"/>
+                        <rect x="65" y="10" width="40" height="40" fill="#3b82f6"/>
+                        <circle cx="140" cy="30" r="20" fill="#f43f5e"/>
+                        <rect x="175" y="10" width="40" height="40" fill="#3b82f6"/>
+                        <circle cx="240" cy="30" r="20" fill="#f43f5e"/>
+                      </svg>`,
+                options: ["Circle (Hình tròn)", "Square (Hình vuông)", "Triangle (Hình tam giác)", "Star (Ngôi sao)"],
+                answer: 1,
+                explanation: "Quy luật lặp lại xen kẽ 1 Tròn - 1 Vuông. Sau Hình tròn sẽ là Hình vuông."
+            },
+            {
+                en: "Calculate: 15 - 7 + 2 = ?",
+                vi: "Tính giá trị biểu thức: 15 - 7 + 2 = ?",
+                svg: "",
+                options: ["8", "9", "10", "11"],
+                answer: 2,
+                explanation: "Thực hiện từ trái sang phải: 15 - 7 = 8, sau đó lấy 8 + 2 = 10."
+            }
+        ];
+
+        let currentIdx = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let showVi = true;
+        let timeLeft = 30 * 60;
+
+        // Đếm ngược thời gian
+        const timerInterval = setInterval(() => {
+            if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(); return; }
+            timeLeft--;
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer').innerText = `${m}:${s}`;
+        }, 1000);
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            document.getElementById('question-number').innerText = `Câu ${currentIdx + 1} / ${questions.length}`;
+            document.getElementById('question-en').innerText = q.en;
+            document.getElementById('question-vi').innerText = q.vi;
+            document.getElementById('vi-box').style.display = showVi ? 'flex' : 'none';
+            document.getElementById('question-image').innerHTML = q.svg || '';
+
+            const optContainer = document.getElementById('options-container');
+            optContainer.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((opt, idx) => {
+                const isSelected = userAnswers[currentIdx] === idx;
+                const btn = document.createElement('button');
+                btn.className = `p-4 rounded-2xl border-2 text-left font-bold text-lg flex items-center gap-3 transition ${
+                    isSelected ? 'border-sky-500 bg-sky-100 text-sky-900 shadow-md' : 'border-gray-200 hover:border-sky-300 bg-white text-gray-700'
+                }`;
+                btn.innerHTML = `<span class="w-10 h-10 rounded-xl flex items-center justify-center font-black ${isSelected ? 'bg-sky-500 text-white' : 'bg-gray-100 text-gray-600'}">${labels[idx]}</span> <span>${opt}</span>`;
+                btn.onclick = () => { userAnswers[currentIdx] = idx; renderQuestion(); };
+                optContainer.appendChild(btn);
+            });
+
+            document.getElementById('prev-btn').disabled = currentIdx === 0;
+            if (currentIdx === questions.length - 1) {
+                document.getElementById('next-btn').classList.add('hidden');
+                document.getElementById('submit-btn').classList.remove('hidden');
+            } else {
+                document.getElementById('next-btn').classList.remove('hidden');
+                document.getElementById('submit-btn').classList.add('hidden');
+            }
+        }
+
+        function toggleTranslate() {
